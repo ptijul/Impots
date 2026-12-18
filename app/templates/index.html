@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Impôts VD – {{ year }}</title>
+<style>
+  body { font-family: system-ui, sans-serif; max-width: 960px; margin: 2rem auto; padding: 0 1rem; color: #222; }
+  h1 { font-size: 1.5rem; } h2 { font-size: 1.1rem; margin-top: 2rem; }
+  .card { border: 1px solid #ddd; border-radius: 8px; padding: 1rem 1.25rem; margin-top: 1rem; }
+  .drop { border: 2px dashed #aaa; border-radius: 8px; padding: 2rem; text-align: center; color: #666; }
+  .drop.over { background: #f0f7ff; border-color: #3b82f6; }
+  textarea { width: 100%; height: 420px; font-family: ui-monospace, monospace; font-size: 12px; }
+  button { padding: .5rem 1rem; border-radius: 6px; border: 1px solid #888; background: #fff; cursor: pointer; }
+  button.primary { background: #166534; color: #fff; border-color: #166534; }
+  .error { background: #fee2e2; border: 1px solid #fca5a5; padding: .75rem; border-radius: 6px; }
+  ul { padding-left: 1.2rem; } small { color: #666; }
+</style>
+</head>
+<body>
+<h1>Déclaration d'impôt vaudoise</h1>
+<form method="get" action="/">
+  Période fiscale <input type="number" name="year" value="{{ year }}" min="2024" max="2100" style="width:6rem">
+  <button>Changer</button>
+  <small>Tout reste sur ce PC (dossier <code>data/{{ year }}</code>).</small>
+</form>
+
+{% if error %}<p class="error">{{ error }}</p>{% endif %}
+
+<h2>1. Justificatifs</h2>
+<div class="card">
+  <form id="up" method="post" action="/upload" enctype="multipart/form-data">
+    <input type="hidden" name="year" value="{{ year }}">
+    <div class="drop" id="drop">Glisse ici tes PDF (certificat de salaire, relevés bancaires, YUH, 3a/3b, primes LAMal, factures médicales, crèche…)<br>
+      <input type="file" name="files" id="files" multiple></div>
+  </form>
+  {% if files %}<ul>{% for f in files %}<li>{{ f }}</li>{% endfor %}</ul>
+  {% else %}<p><small>Aucun fichier déposé.</small></p>{% endif %}
+  <p><small>La lecture automatique des documents arrive à l'étape suivante.</small></p>
+</div>
+
+<h2>2. Données de la déclaration</h2>
+<div class="card">
+  <form method="post">
+    <input type="hidden" name="year" value="{{ year }}">
+    <textarea name="declaration" spellcheck="false">{{ draft }}</textarea>
+    <p>
+      <button formaction="/save">Enregistrer le brouillon</button>
+      <button class="primary" formaction="/generate">Générer le fichier .vaudtax</button>
+    </p>
+  </form>
+  <p><small>Ensuite, dans VaudTax : Outils › Importer une déclaration, puis choisir le fichier généré.</small></p>
+</div>
+
+<script>
+  const drop = document.getElementById('drop'), input = document.getElementById('files');
+  ['dragenter','dragover'].forEach(e => drop.addEventListener(e, ev => { ev.preventDefault(); drop.classList.add('over'); }));
+  ['dragleave','drop'].forEach(e => drop.addEventListener(e, ev => { ev.preventDefault(); drop.classList.remove('over'); }));
+  drop.addEventListener('drop', ev => { input.files = ev.dataTransfer.files; document.getElementById('up').submit(); });
+  input.addEventListener('change', () => document.getElementById('up').submit());
+</script>
+</body>
+</html>

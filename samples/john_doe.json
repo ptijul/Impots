@@ -1,0 +1,32 @@
+{
+  "periode_fiscale": 2025,
+  "reference": "NKKQDI-JPC5MV",
+  "identification": {"etat_civil": "DIVORCE", "seul_avec_enfants": true},
+  "contribuable1": {"civilite": 2, "nom": "Doe", "prenom": "John", "date_naissance": "1985-06-15",
+                    "profession": "Ingénieur", "lieu_activite": "Renens"},
+  "enfants": [{"nom": "Doe", "prenom": "Jane", "date_naissance": "2018-03-10", "frais_garde": 6000}],
+  "salaires": [{"employeur": "Acme SA", "date_debut": "2025-01-01", "date_fin": "2025-12-31",
+                "salaire_net": 95000, "cotisation_lpp": 6500, "rachat_lpp": 2000}],
+  "transports": [{"moyen": "VOITURE", "domicile": "Lausanne", "lieu_travail": "Renens",
+                  "date_debut": "2025-01-01", "date_fin": "2025-12-31", "nb_jours": 220,
+                  "km_simple_course": 12, "justification": "Pas de transport public adapté aux horaires"}],
+  "primes": {"primes_maladie": 7800, "subsides": 0, "pilier_3a": 7258, "cotise_lpp": true},
+  "assurances_vie": [{"societe": "Assurance Exemple Vie SA", "numero_police": "3B-123456",
+                      "annee_conclusion": 2045, "somme_assuree": 100000, "valeur_rachat": 14500}],
+  "comptes": [
+    {"etablissement": "Banque Exemple SA - compte privé", "iban": "CH93 0076 2011 6238 5295 7",
+     "numero_compte": "11623852957", "solde_devise": "12500.50", "interets_soumis_ia": 25},
+    {"etablissement": "Banque Exemple SA - compte EUR", "iban": "CH56 0483 5012 3456 7800 9",
+     "devise": "EUR", "solde_devise": 5000, "cours": "0.93"}
+  ],
+  "actions": [{"designation": "Nestlé SA", "isin": "CH0038863350", "compte_depot": "YUH-0001",
+               "nombre_debut": 20, "nombre_fin": 20, "dividendes_bruts": 61}],
+  "fonds": [{"designation": "Vanguard FTSE All-World UCITS ETF", "isin": "IE00BK5BQT80",
+             "compte_depot": "YUH-0001", "nombre_debut": 30, "nombre_fin": 35,
+             "pays_retenue_iso2": "IE", "revenus_bruts": 45, "impot_etranger": "6.75"}],
+  "frais_medicaux": [
+    {"etabli_par": "Cabinet dentaire Exemple", "date_paiement": "2025-04-12", "montant_brut": 1800},
+    {"etabli_par": "Pédiatre Exemple (Jane)", "date_paiement": "2025-09-20", "montant_brut": 450,
+     "participation_tiers": 300}
+  ]
+}
