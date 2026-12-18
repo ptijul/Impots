@@ -126,8 +126,14 @@ Une ligne par facture, `concerne` = `CTB1` (parent et enfant sont saisis au nom 
 `piecesJustificativesObligatoires`, `piecesJustificativesFacultatives`, `userProfil`, `guidedNav` :
 probablement recalculées à l'import. À vérifier à l'étape 4 si on peut les omettre.
 
+## Import validé (18.12.2026)
+Un fichier **généré par l'application** (référence `LOCAL`, sans `userProfil` ni listes de pièces
+justificatives) a été importé avec succès dans VaudTax 2025 (mode simulation, « Poursuivre ma
+déclaration › Importer le fichier de sauvegarde »). Tous les montants testés sont repris
+(salaire, transport, enfant et frais de garde, 3a, 3b, comptes CHF/EUR, action, ETF, frais médicaux).
+`lastGesdemReference` peut donc être quelconque, et les sections techniques sont facultatives.
+
 ## Points ouverts
 - Valeurs possibles des énumérations (`maritalStatus`, `moyenTransport`, `activite`, `rendementType`…).
 - Liste complète des `devise/id`.
-- Effet de `lastGesdemReference` et des sections techniques à l'import.
 - Format 2026 : à revérifier dès l'ouverture de VaudTax 2026 (après le 11.01.2027).
