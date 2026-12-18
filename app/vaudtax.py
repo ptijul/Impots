@@ -250,7 +250,7 @@ def build_xml(d: Declaration) -> bytes:
         e.add("numeroCompte", f.compte_depot)
         e.pays("paysFonds", f.pays_iso2)
         e.add("nomEtablissement", f.designation)
-        e.add("nombrePartsInitial", _dec(f.nombre_debut, 7))
+        e.add("nombrePartsInitial", _dec(f.nombre_debut_effectif, 7))
         if f.pays_retenue_iso2:
             e.add("questionRevenus", "SOUMIS_A_LIMPOT_ETRANGER")
             e.pays("paysRetenuImpotEtranger", f.pays_iso2)
@@ -274,7 +274,7 @@ def build_xml(d: Declaration) -> bytes:
         e.add("numeroCompte", a.compte_depot)
         e.pays("country", a.pays_iso2)
         e.add("typeImpotSoumis", "SOUMIS_A_LIMPOT_ANTICIPE")
-        e.add("valeurNominaleInitiale", _dec(a.nombre_debut, 7))
+        e.add("valeurNominaleInitiale", _dec(a.nombre_debut_effectif, 7))
         inn = e.sub("infosImpotNational")
         inn.add("valeurNominaleFinale", _dec(a.nombre_fin, 7))
         inn.add("rendementsBruts", _dec(a.dividendes_bruts or 0, 2))

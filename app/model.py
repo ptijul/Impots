@@ -141,8 +141,15 @@ class Action(BaseModel):
     isin: str
     compte_depot: Optional[str] = None
     pays_iso2: str = "CH"
-    nombre_debut: Decimal
-    nombre_fin: Decimal
+    nombre_fin: Decimal  # nombre au 31.12 (relevé fiscal / état du dépôt)
+    # Nombre au 01.01 exigé par VaudTax. Si absent : repris du 31.12 de l'année
+    # précédente (déclaration N-1) ou reconstitué depuis les transactions ;
+    # à défaut, on suppose qu'il n'y a eu ni achat ni vente.
+    nombre_debut: Optional[Decimal] = None
+
+    @property
+    def nombre_debut_effectif(self) -> Decimal:
+        return self.nombre_fin if self.nombre_debut is None else self.nombre_debut
     dividendes_bruts: Optional[Decimal] = None  # soumis à l'impôt anticipé
 
 
@@ -151,8 +158,15 @@ class FondsPlacement(BaseModel):
     isin: str
     compte_depot: Optional[str] = None
     pays_iso2: str = "CH"
-    nombre_debut: Decimal
-    nombre_fin: Decimal
+    nombre_fin: Decimal  # nombre au 31.12 (relevé fiscal / état du dépôt)
+    # Nombre au 01.01 exigé par VaudTax. Si absent : repris du 31.12 de l'année
+    # précédente (déclaration N-1) ou reconstitué depuis les transactions ;
+    # à défaut, on suppose qu'il n'y a eu ni achat ni vente.
+    nombre_debut: Optional[Decimal] = None
+
+    @property
+    def nombre_debut_effectif(self) -> Decimal:
+        return self.nombre_fin if self.nombre_debut is None else self.nombre_debut
     pays_retenue_iso2: Optional[str] = None
     revenus_bruts: Optional[Decimal] = None
     impot_etranger: Optional[Decimal] = None
