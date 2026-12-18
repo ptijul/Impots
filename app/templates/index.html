@@ -13,7 +13,9 @@
   button { padding: .5rem 1rem; border-radius: 6px; border: 1px solid #888; background: #fff; cursor: pointer; }
   button.primary { background: #166534; color: #fff; border-color: #166534; }
   .error { background: #fee2e2; border: 1px solid #fca5a5; padding: .75rem; border-radius: 6px; }
-  ul { padding-left: 1.2rem; } small { color: #666; }
+  .info { background: #dcfce7; border: 1px solid #86efac; padding: .75rem; border-radius: 6px; }
+  #progress { margin-top: .75rem; }
+  ul.files { padding-left: 1.2rem; max-height: 260px; overflow: auto; } small { color: #666; }
 </style>
 </head>
 <body>
@@ -25,20 +27,35 @@
 </form>
 
 {% if error %}<p class="error">{{ error }}</p>{% endif %}
+{% if info %}<p class="info">{{ info }}</p>{% endif %}
 
-<h2>1. Justificatifs</h2>
+<h2>1. Reprendre la déclaration {{ year - 1 }}</h2>
 <div class="card">
-  <form id="up" method="post" action="/upload" enctype="multipart/form-data">
+  <form method="post" action="/import-n1" enctype="multipart/form-data">
     <input type="hidden" name="year" value="{{ year }}">
-    <div class="drop" id="drop">Glisse ici tes PDF (certificat de salaire, relevés bancaires, YUH, 3a/3b, primes LAMal, factures médicales, crèche…)<br>
-      <input type="file" name="files" id="files" multiple></div>
+    <input type="file" name="fichier" accept=".vaudtax,.VAUDTAX,.xml" required>
+    <button>Importer</button>
   </form>
-  {% if files %}<ul>{% for f in files %}<li>{{ f }}</li>{% endfor %}</ul>
-  {% else %}<p><small>Aucun fichier déposé.</small></p>{% endif %}
-  <p><small>La lecture automatique des documents arrive à l'étape suivante.</small></p>
+  <p><small>Reprend l'état civil, la commune, tes données personnelles et tes enfants, ainsi que le nombre de titres
+    au 31.12.{{ year - 1 }} (qui devient le nombre au 01.01.{{ year }}). Aucun montant {{ year - 1 }} n'est recopié.</small></p>
+  {% if reprise %}<p><small>Déjà repris : déclaration {{ reprise.periode_n1 }},
+    {{ reprise.positions_31_12|length }} position(s) de titres, {{ reprise.comptes_connus|length }} compte(s).</small></p>{% endif %}
 </div>
 
-<h2>2. Données de la déclaration</h2>
+<h2>2. Justificatifs {{ year }}</h2>
+<div class="card">
+  <div class="drop" id="drop">Glisse ici tes fichiers <b>ou des dossiers entiers</b> (certificat de salaire, relevés bancaires,
+    YUH, 3a/3b, primes LAMal, factures médicales, crèche…)<br><br>
+    <input type="file" id="files" multiple> &nbsp; ou &nbsp;
+    <label><input type="file" id="folder" webkitdirectory multiple style="display:none"><button type="button" onclick="document.getElementById('folder').click()">Choisir un dossier</button></label>
+  </div>
+  <div id="progress"></div>
+  {% if files %}<p>{{ files|length }} fichier(s) déposé(s) :</p><ul class="files">{% for f in files %}<li>{{ f }}</li>{% endfor %}</ul>
+  {% else %}<p><small>Aucun fichier déposé.</small></p>{% endif %}
+  <p><small>La lecture automatique des documents arrive à l'étape suivante. Tant qu'un document n'est pas lu, aucune donnée n'est inventée.</small></p>
+</div>
+
+<h2>3. Données de la déclaration {{ year }}</h2>
 <div class="card">
   <form method="post">
     <input type="hidden" name="year" value="{{ year }}">
@@ -46,17 +63,53 @@
     <p>
       <button formaction="/save">Enregistrer le brouillon</button>
       <button class="primary" formaction="/generate">Générer le fichier .vaudtax</button>
+      <button formaction="/reset" onclick="return confirm('Vider toutes les données saisies (les justificatifs restent) ?')">Tout effacer</button>
     </p>
   </form>
-  <p><small>Ensuite, dans VaudTax : Outils › Importer une déclaration, puis choisir le fichier généré.</small></p>
+  <p><small>Ensuite, dans VaudTax : Poursuivre ma déclaration › Importer le fichier de sauvegarde, puis choisir le fichier généré.</small></p>
 </div>
 
 <script>
-  const drop = document.getElementById('drop'), input = document.getElementById('files');
-  ['dragenter','dragover'].forEach(e => drop.addEventListener(e, ev => { ev.preventDefault(); drop.classList.add('over'); }));
-  ['dragleave','drop'].forEach(e => drop.addEventListener(e, ev => { ev.preventDefault(); drop.classList.remove('over'); }));
-  drop.addEventListener('drop', ev => { input.files = ev.dataTransfer.files; document.getElementById('up').submit(); });
-  input.addEventListener('change', () => document.getElementById('up').submit());
+const YEAR = {{ year }};
+const drop = document.getElementById('drop'), prog = document.getElementById('progress');
+
+function readEntries(reader) { return new Promise((res, rej) => reader.readEntries(res, rej)); }
+async function walk(entry, prefix, out) {
+  if (entry.isFile) {
+    out.push(await new Promise((res, rej) => entry.file(f => res({file: f, path: prefix + f.name}), rej)));
+  } else if (entry.isDirectory) {
+    const reader = entry.createReader();
+    let batch;
+    do { batch = await readEntries(reader); for (const e of batch) await walk(e, prefix + entry.name + '/', out); }
+    while (batch.length);
+  }
+}
+
+async function send(items) {
+  if (!items.length) return;
+  let ok = 0, ko = [];
+  for (let i = 0; i < items.length; i++) {
+    prog.textContent = `Envoi ${i + 1} / ${items.length} : ${items[i].path}`;
+    const fd = new FormData();
+    fd.append('year', YEAR); fd.append('files', items[i].file); fd.append('paths', items[i].path);
+    try { const r = await fetch('/upload', {method: 'POST', body: fd}); r.ok ? ok++ : ko.push(items[i].path); }
+    catch (e) { ko.push(items[i].path); }
+  }
+  prog.textContent = `${ok} fichier(s) déposé(s)` + (ko.length ? `, ${ko.length} en échec : ${ko.join(', ')}` : '.');
+  if (!ko.length) setTimeout(() => location.href = '/?year=' + YEAR, 800);
+}
+
+['dragenter','dragover'].forEach(e => drop.addEventListener(e, ev => { ev.preventDefault(); drop.classList.add('over'); }));
+['dragleave','drop'].forEach(e => drop.addEventListener(e, ev => { ev.preventDefault(); drop.classList.remove('over'); }));
+drop.addEventListener('drop', async ev => {
+  const entries = [...ev.dataTransfer.items].map(it => it.webkitGetAsEntry && it.webkitGetAsEntry()).filter(Boolean);
+  const out = [];
+  if (entries.length) { for (const e of entries) await walk(e, '', out); }
+  else { for (const f of ev.dataTransfer.files) out.push({file: f, path: f.name}); }
+  send(out);
+});
+document.getElementById('files').addEventListener('change', ev => send([...ev.target.files].map(f => ({file: f, path: f.name}))));
+document.getElementById('folder').addEventListener('change', ev => send([...ev.target.files].map(f => ({file: f, path: f.webkitRelativePath || f.name}))));
 </script>
 </body>
 </html>

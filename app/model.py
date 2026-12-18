@@ -28,7 +28,7 @@ class Commune(BaseModel):
 
 
 class Identification(BaseModel):
-    etat_civil: EtatCivil
+    etat_civil: str  # valeur VaudTax : DIVORCE, MARIE, CELIBATAIRE… (voir EtatCivil)
     seul_avec_enfants: bool = False
     commune: Commune = Commune()
 
@@ -187,8 +187,8 @@ class FraisMedical(BaseModel):
 class Declaration(BaseModel):
     periode_fiscale: int
     reference: str = ""
-    identification: Identification
-    contribuable1: Contribuable
+    identification: Optional[Identification] = None
+    contribuable1: Optional[Contribuable] = None
     enfants: list[Enfant] = []
     salaires: list[ActiviteSalariee] = []
     transports: list[FraisTransport] = []

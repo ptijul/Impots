@@ -82,17 +82,21 @@ def build_xml(d: Declaration) -> bytes:
 
     # Identification
     i = r.sub("identification")
-    i.add("isInitialized", True)
-    i.add("maritalStatus", d.identification.etat_civil.value)
-    i.add("isAloneWithChildren", d.identification.seul_avec_enfants)
+    if d.identification:
+        i.add("isInitialized", True)
+        i.add("maritalStatus", d.identification.etat_civil)
+        i.add("isAloneWithChildren", d.identification.seul_avec_enfants)
+    else:
+        i.add("isInitialized", False)
     i.sub("address").pays("country", "CH")
-    c = i.sub("communeFiscale")
-    c.add("nomOfficiel", d.identification.commune.nom)
-    c.add("numeroOfs", d.identification.commune.numero_ofs)
-    c.add("sigleCanton", "VD")
-    c.add("estUneCommuneFaitiere", False)
-    c.add("estUneFraction", False)
-    c.add("oid", d.identification.commune.oid)
+    if d.identification:
+        c = i.sub("communeFiscale")
+        c.add("nomOfficiel", d.identification.commune.nom)
+        c.add("numeroOfs", d.identification.commune.numero_ofs)
+        c.add("sigleCanton", "VD")
+        c.add("estUneCommuneFaitiere", False)
+        c.add("estUneFraction", False)
+        c.add("oid", d.identification.commune.oid)
 
     rep = r.sub("representative")
     rep.add("isInitialized", False)
@@ -101,14 +105,18 @@ def build_xml(d: Declaration) -> bytes:
 
     t = d.contribuable1
     p1 = r.sub("taxpayerPersonalData1")
-    p1.add("isInitialized", True)
-    p1.add("civility", t.civilite)
-    p1.add("lastName", t.nom)
-    p1.add("birthdate", t.date_naissance)
-    p1.add("profession", t.profession)
-    p1.add("workingLocation", t.lieu_activite)
-    p1.add("firstName", t.prenom)
-    p1.add("workingSituations", t.situation)
+    if t:
+        p1.add("isInitialized", True)
+        p1.add("civility", t.civilite)
+        p1.add("lastName", t.nom)
+        p1.add("birthdate", t.date_naissance)
+        p1.add("profession", t.profession)
+        p1.add("workingLocation", t.lieu_activite)
+        p1.add("firstName", t.prenom)
+        p1.add("workingSituations", t.situation)
+    else:
+        p1.add("isInitialized", False)
+        p1.add("civility", 2)
     r.empty("taxpayerPersonalData2")
     r.empty("autoMoto")
 
