@@ -179,21 +179,26 @@ def build_xml(d: Declaration) -> bytes:
     fa.add("isPrivate", True)
     r.empty("deductionSocialeLogement")
 
-    # Comptes bancaires
+    # Comptes bancaires. Une monnaie dont l'identifiant VaudTax est inconnu est déclarée en CHF,
+    # le montant d'origine et le cours figurant dans le libellé.
     for k, a in enumerate(d.comptes, 1):
+        devise = a.devise if a.devise in DEVISES and DEVISES[a.devise].id else "CHF"
+        libelle = a.etablissement
+        if devise != a.devise:
+            libelle += f" ({a.devise} {_dec(a.solde_devise, 2)} au cours de {a.cours.normalize():f})"
         e = r.sub("etatTitres")
         e.add("isPrivate", True)
         e.add("contribuable", "CTB1")
-        e.add("etablissement", a.etablissement)
+        e.add("etablissement", libelle)
         e.pays("country", a.pays_iso2)
         e.add("iban", a.iban)
         e.add("numCompte", a.numero_compte)
-        dv = DEVISES[a.devise]
+        dv = DEVISES[devise]
         de = e.sub("devise")
         de.add("id", dv.id)
         de.add("label", dv.libelle)
         de.add("coefficient", 1)
-        if a.devise != "CHF":
+        if devise != "CHF":
             e.add("soldeCompteDevise", _dec(a.solde_devise, 2))
             e.add("coursMonetaire", _dec(a.cours, 6))
         e.add("soldeCompteCHF", a.solde_chf)
@@ -208,6 +213,21 @@ def build_xml(d: Declaration) -> bytes:
             else "OUI_NON_SOUMIS_IA" if a.interets_non_soumis_ia  # valeur à confirmer
             else "NON",
         )
+
+    # Crypto-actifs : le formulaire dédié n'est pas décodé, ils sont repris comme avoirs en CHF
+    for k, x in enumerate(d.cryptos, len(d.comptes) + 1):
+        e = r.sub("etatTitres")
+        e.add("isPrivate", True)
+        e.add("contribuable", "CTB1")
+        e.add("etablissement", f"Crypto-actif {x.quantite.normalize():f} {x.code} {x.depositaire}".strip())
+        e.pays("country", "CH")
+        de = e.sub("devise")
+        de.add("id", DEVISES["CHF"].id)
+        de.add("label", DEVISES["CHF"].libelle)
+        de.add("coefficient", 1)
+        e.add("soldeCompteCHF", _dec(x.valeur_chf, 2))
+        e.add("trackingIndex", k)
+        e.add("rendementType", "NON")
 
     r.empty("complementRentePension")
 

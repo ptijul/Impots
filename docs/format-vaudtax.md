@@ -134,6 +134,9 @@ déclaration › Importer le fichier de sauvegarde »). Tous les montants testé
 `lastGesdemReference` peut donc être quelconque, et les sections techniques sont facultatives.
 
 ## Points ouverts
+- Intérêts non soumis à l'impôt anticipé : `rendementNonSoumisIA` et `OUI_NON_SOUMIS_IA` sont **supposés**.
+- Crypto-actifs : formulaire dédié non décodé ; repris comme `etatTitres` en CHF (valeur AFC au 31.12).
+- USD : identifiant `devise/id` inconnu ; le compte est repris en CHF, montant d'origine et cours dans le libellé.
 - Valeurs possibles des énumérations (`maritalStatus`, `moyenTransport`, `activite`, `rendementType`…).
 - Liste complète des `devise/id`.
 - Format 2026 : à revérifier dès l'ouverture de VaudTax 2026 (après le 11.01.2027).

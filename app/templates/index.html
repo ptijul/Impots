@@ -15,6 +15,9 @@
   .error { background: #fee2e2; border: 1px solid #fca5a5; padding: .75rem; border-radius: 6px; }
   .info { background: #dcfce7; border: 1px solid #86efac; padding: .75rem; border-radius: 6px; }
   #progress { margin-top: .75rem; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; } th, td { text-align: left; padding: .35rem .5rem; border-bottom: 1px solid #eee; vertical-align: top; overflow-wrap: anywhere; }
+  td.v { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .st { white-space: nowrap; font-weight: 600; } .manquant { color: #b91c1c; } .verifier { color: #b45309; } .trouve { color: #166534; } .ignore { color: #666; }
   ul.files { padding-left: 1.2rem; max-height: 260px; overflow: auto; } small { color: #666; }
 </style>
 </head>
@@ -52,12 +55,31 @@
   <div id="progress"></div>
   {% if files %}<p>{{ files|length }} fichier(s) déposé(s) :</p><ul class="files">{% for f in files %}<li>{{ f }}</li>{% endfor %}</ul>
   {% else %}<p><small>Aucun fichier déposé.</small></p>{% endif %}
-  <p><small>La lecture automatique des documents arrive à l'étape suivante. Tant qu'un document n'est pas lu, aucune donnée n'est inventée.</small></p>
+  <p><button class="primary" form="decl" formaction="/analyser" onclick="document.getElementById('progress').textContent = 'Analyse en cours… (jusqu\'à une minute)'">Analyser les justificatifs</button></p>
+  <p><small>La lecture se fait entièrement sur ce PC. Seuls les cours officiels au 31.12 sont demandés au site de l'AFC (aucune donnée personnelle envoyée).
+    Les montants lus sont recalculés à chaque analyse. Pour garder une correction, enlève la ligne <code>"source"</code> de l'élément corrigé.</small></p>
 </div>
+
+{% if controle %}
+<h2 id="controle">Tableau de contrôle</h2>
+<div class="card">
+  <table>
+    <tr><th>Statut</th><th>Rubrique</th><th>Élément</th><th>Valeur</th><th>Remarque</th><th>Fichier</th></tr>
+    {% set classes = {"manquant": "manquant", "à vérifier": "verifier", "trouvé": "trouve", "ignoré": "ignore"} %}
+    {% for c in controle %}<tr><td class="st {{ classes[c.statut] }}">{{ c.statut }}</td><td>{{ c.section }}</td><td>{{ c.libelle }}</td><td class="v">{{ c.valeur }}</td><td><small>{{ c.note }}</small></td><td><small>{{ c.source }}</small></td></tr>
+    {% endfor %}
+  </table>
+  <form method="post" action="/cours">
+    <input type="hidden" name="year" value="{{ year }}">
+    <p><small>Saisir un cours au 31.12.{{ year }} (remplace celui de l'AFC) :</small>
+      1 <input name="code" placeholder="EUR" size="5" required> = <input name="valeur" placeholder="0.93" size="10" required> CHF <button>Enregistrer</button></p>
+  </form>
+</div>
+{% endif %}
 
 <h2>3. Données de la déclaration {{ year }}</h2>
 <div class="card">
-  <form method="post">
+  <form method="post" id="decl">
     <input type="hidden" name="year" value="{{ year }}">
     <textarea name="declaration" spellcheck="false">{{ draft }}</textarea>
     <p>

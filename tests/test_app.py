@@ -22,7 +22,7 @@ def test_aucune_donnee_fictive_par_defaut(tmp_path, monkeypatch):
     assert "Doe" not in r.text and "Acme" not in r.text and "Banque Exemple" not in r.text
     d = json.loads(m.load_draft(2025))
     assert d == {"periode_fiscale": 2025, "reference": "", "enfants": [], "salaires": [], "transports": [],
-                 "assurances_vie": [], "comptes": [], "actions": [], "fonds": [], "frais_medicaux": []}
+                 "assurances_vie": [], "comptes": [], "actions": [], "fonds": [], "cryptos": [], "frais_medicaux": []}
 
 
 def test_ancien_brouillon_exemple_ignore(tmp_path, monkeypatch):

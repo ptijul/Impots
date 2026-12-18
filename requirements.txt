@@ -3,3 +3,14 @@ uvicorn==0.58.0
 python-multipart==0.0.36
 jinja2==3.1.6
 pydantic==2.14.4
+pdfplumber==0.11.11
+pypdfium2==5.15.2
+pillow==13.0.0
+# OCR hors ligne intégré à Windows (documents scannés)
+winrt-runtime==4.2.1; sys_platform == "win32"
+winrt-Windows.Foundation==4!10.0.28000.3231; sys_platform == "win32"
+winrt-Windows.Foundation.Collections==4!10.0.28000.3231; sys_platform == "win32"
+winrt-Windows.Globalization==4!10.0.28000.3231; sys_platform == "win32"
+winrt-Windows.Graphics.Imaging==4!10.0.28000.3231; sys_platform == "win32"
+winrt-Windows.Media.Ocr==4!10.0.28000.3231; sys_platform == "win32"
+winrt-Windows.Storage.Streams==4!10.0.28000.3231; sys_platform == "win32"

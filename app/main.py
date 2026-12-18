@@ -15,7 +15,9 @@ from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse, Resp
 from fastapi.templating import Jinja2Templates
 from pydantic import ValidationError
 
+from . import cours
 from .import_n1 import lire_declaration
+from .lecture import analyser
 from .model import Declaration
 from .vaudtax import build_vaudtax
 
@@ -85,6 +87,7 @@ def list_files(year: int) -> list[str]:
 def index(request: Request, year: int | None = None, error: str | None = None, info: str | None = None):
     year = year or default_year()
     reprise = year_dir(year) / "reprise_n1.json"
+    controle = year_dir(year) / "controle.json"
     return templates.TemplateResponse(
         request,
         "index.html",
@@ -94,6 +97,7 @@ def index(request: Request, year: int | None = None, error: str | None = None, i
             "draft": load_draft(year),
             "error": error,
             "info": info,
+            "controle": json.loads(controle.read_text("utf-8")) if controle.exists() else None,
             "reprise": json.loads(reprise.read_text("utf-8")) if reprise.exists() else None,
         },
     )
@@ -137,8 +141,33 @@ async def import_n1(year: int = Form(...), fichier: UploadFile = File(...)):
     return RedirectResponse(f"/?year={year}&info={info}", status_code=303)
 
 
+@app.post("/analyser")
+def analyser_justificatifs(year: int = Form(...), declaration: str = Form(...)):
+    """Lit les justificatifs en local et complète le brouillon (les saisies manuelles sont conservées)."""
+    try:
+        d, controle = analyser(year_dir(year), Declaration.model_validate_json(declaration))
+    except ValidationError as e:
+        return RedirectResponse(f"/?year={year}&error={_short(e)}", status_code=303)
+    draft_path(year).write_text(dump(d), "utf-8")
+    (year_dir(year) / "controle.json").write_text(json.dumps(controle, ensure_ascii=False, indent=2), "utf-8")
+    n = {s: sum(c["statut"] == s for c in controle) for s in ("trouvé", "à vérifier", "manquant", "ignoré")}
+    info = (f"Analyse terminée : {n['trouvé']} trouvé(s), {n['à vérifier']} à vérifier, "
+            f"{n['manquant']} manquant(s), {n['ignoré']} ignoré(s).")
+    return RedirectResponse(f"/?year={year}&info={info}#controle", status_code=303)
+
+
+@app.post("/cours")
+def saisir_cours(year: int = Form(...), code: str = Form(...), valeur: str = Form(...)):
+    try:
+        cours.saisir(year_dir(year), code, valeur)
+    except (ValueError, ArithmeticError):
+        return RedirectResponse(f"/?year={year}&error=Cours invalide.", status_code=303)
+    return RedirectResponse(f"/?year={year}&info=Cours enregistré : relance l'analyse.", status_code=303)
+
+
 @app.post("/reset")
 def reset(year: int = Form(...)):
+    (year_dir(year) / "controle.json").unlink(missing_ok=True)
     draft_path(year).write_text(dump(empty_declaration(year)), "utf-8")
     return RedirectResponse(f"/?year={year}&info=Déclaration remise à zéro (les justificatifs sont conservés).",
                             status_code=303)

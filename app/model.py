@@ -52,9 +52,11 @@ class Enfant(BaseModel):
     menage_commun: bool = True
     pension_versee: bool = False
     frais_garde: Optional[Decimal] = None
+    source: Optional[str] = None  # document dont proviennent les frais de garde
 
 
 class ActiviteSalariee(BaseModel):
+    source: Optional[str] = None  # document lu automatiquement ; absent = saisie manuelle
     employeur: str
     type: str = "PRINCIPAL"
     taux_activite: int = 100
@@ -89,14 +91,16 @@ class FraisTransport(BaseModel):
 
 
 class PrimesAssurances(BaseModel):
-    primes_maladie: Decimal  # montant effectif des primes selon polices
-    subsides: Decimal = Decimal(0)
+    source: Optional[str] = None  # document lu automatiquement ; absent = saisie manuelle
+    primes_maladie: Optional[Decimal] = None  # montant effectif des primes selon polices
+    subsides: Optional[Decimal] = None
     pilier_3a: Optional[Decimal] = None
-    cotise_lpp: bool = True
+    cotise_lpp: Optional[bool] = None
 
 
 class AssuranceVie(BaseModel):
     """Pilier 3b (assurance vie) : la valeur de rachat est imposée comme fortune."""
+    source: Optional[str] = None  # document lu automatiquement ; absent = saisie manuelle
     societe: str
     numero_police: str
     annee_conclusion: Optional[int] = None
@@ -111,11 +115,13 @@ class Devise(BaseModel):
 
 DEVISES = {
     "CHF": Devise(id=1, libelle="CHF - Suisse"),
+    "USD": Devise(id=0, libelle="USD - Etats-Unis"),  # identifiant VaudTax inconnu
     "EUR": Devise(id=4, libelle="EUR - Union monétaire européenne"),
 }
 
 
 class CompteBancaire(BaseModel):
+    source: Optional[str] = None  # document lu automatiquement ; absent = saisie manuelle
     etablissement: str
     pays_iso2: str = "CH"
     iban: Optional[str] = None
@@ -137,6 +143,7 @@ class CompteBancaire(BaseModel):
 
 
 class Action(BaseModel):
+    source: Optional[str] = None  # document lu automatiquement ; absent = saisie manuelle
     designation: str
     isin: str
     compte_depot: Optional[str] = None
@@ -154,6 +161,7 @@ class Action(BaseModel):
 
 
 class FondsPlacement(BaseModel):
+    source: Optional[str] = None  # document lu automatiquement ; absent = saisie manuelle
     designation: str
     isin: str
     compte_depot: Optional[str] = None
@@ -172,7 +180,17 @@ class FondsPlacement(BaseModel):
     impot_etranger: Optional[Decimal] = None
 
 
+class CryptoActif(BaseModel):
+    """Crypto-actif au 31.12, converti en CHF au cours AFC (ou, à défaut, à la valeur du relevé)."""
+    source: Optional[str] = None
+    code: str
+    depositaire: str = ""
+    quantite: Decimal
+    valeur_chf: Decimal
+
+
 class FraisMedical(BaseModel):
+    source: Optional[str] = None  # document lu automatiquement ; absent = saisie manuelle
     etabli_par: str
     date_paiement: date
     montant_brut: Decimal
@@ -197,4 +215,5 @@ class Declaration(BaseModel):
     comptes: list[CompteBancaire] = []
     actions: list[Action] = []
     fonds: list[FondsPlacement] = []
+    cryptos: list[CryptoActif] = []
     frais_medicaux: list[FraisMedical] = []
